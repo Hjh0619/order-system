@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>博耐高不锈钢厨柜订单查询系统 · 管理端</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css"
+    />
+    <style>
+      body {
+        min-height: 100vh;
+        background: radial-gradient(circle at top left, #eef2ff, #f9fafb);
+      }
+      .navbar-brand {
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .brand-logo {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+      }
+      .card {
+        border-radius: 14px;
+        border: none;
+        box-shadow: 0 14px 35px rgba(15, 23, 42, 0.08);
+      }
+      .card-title {
+        font-weight: 600;
+      }
+      .form-control:focus {
+        box-shadow: 0 0 0 0.15rem rgba(37, 99, 235, 0.25);
+        border-color: #2563eb;
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        border: none;
+      }
+      .btn-primary:hover {
+        background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      }
+      .badge-status {
+        font-weight: 500;
+        background-color: #eef2ff;
+        color: #4338ca;
+        border-radius: 999px;
+      }
+      .table thead th {
+        border-bottom-width: 1px;
+        border-color: #e5e7eb !important;
+        font-size: 0.9rem;
+        color: #6b7280;
+      }
+      .table tbody td {
+        vertical-align: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="adminMain">
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="/">
+          <img src="/logo.png" alt="博耐高不锈钢厨柜" class="brand-logo" />
+          <span>博耐高不锈钢厨柜订单查询系统 · 管理端</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-status px-3 py-2 d-none d-md-inline">
+            管理员模式
+          </span>
+          <a href="/" class="btn btn-outline-secondary btn-sm">用户查询页</a>
+          <button type="button" id="adminLogoutBtn" class="btn btn-outline-secondary btn-sm">退出登录</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container py-4 py-md-5">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title mb-3">筛选条件</h5>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label" for="filter_start">开始日期</label>
+              <input type="date" id="filter_start" class="form-control" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="filter_end">结束日期</label>
+              <input type="date" id="filter_end" class="form-control" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label" for="filter_customer">下单人</label>
+              <input
+                type="text"
+                id="filter_customer"
+                class="form-control"
+                placeholder="模糊匹配"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label" for="filter_phone">手机号</label>
+              <input
+                type="text"
+                id="filter_phone"
+                class="form-control"
+                placeholder="模糊匹配"
+              />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label" for="filter_address">地址</label>
+              <input
+                type="text"
+                id="filter_address"
+                class="form-control"
+                placeholder="模糊匹配"
+              />
+            </div>
+          </div>
+          <div class="mt-3 d-flex gap-2">
+            <button id="searchBtn" class="btn btn-primary btn-sm px-3">
+              按条件检索
+            </button>
+            <button id="resetFilterBtn" class="btn btn-outline-secondary btn-sm">
+              清空条件
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="card-title mb-0">订单列表</h5>
+              <small class="text-muted">按下单时间倒序展示最新订单。</small>
+            </div>
+            <div class="d-flex gap-2">
+              <button
+                id="refreshBtn"
+                class="btn btn-outline-primary btn-sm px-3"
+              >
+                刷新全部
+              </button>
+              <button id="createBtn" class="btn btn-primary btn-sm px-3">
+                新增订单
+              </button>
+            </div>
+          </div>
+          <div class="table-responsive" style="max-height: 520px;">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">ID</th>
+                  <th>下单人</th>
+                  <th>地址</th>
+                  <th>手机号码</th>
+                  <th style="min-width: 140px;">下单时间</th>
+                  <th style="width: 140px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- 画中画：订单编辑/新增弹窗 -->
+    <div
+      class="modal fade"
+      id="orderModal"
+      tabindex="-1"
+      aria-labelledby="orderModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="orderModalLabel">订单</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="modalOrderId" />
+            <div class="mb-3">
+              <label class="form-label" for="modal_customer_name">下单人</label>
+              <input
+                type="text"
+                id="modal_customer_name"
+                class="form-control"
+                placeholder="请输入下单人姓名"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="modal_address">下单地址</label>
+              <input
+                type="text"
+                id="modal_address"
+                class="form-control"
+                placeholder="请输入地址"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="modal_phone">下单人手机号码</label>
+              <input
+                type="text"
+                id="modal_phone"
+                class="form-control"
+                placeholder="请输入手机号码"
+              />
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="modal_created_at"
+                >下单时间（可选）</label
+              >
+              <input
+                type="datetime-local"
+                id="modal_created_at"
+                class="form-control"
+              />
+              <div class="form-text">
+                不填写时，新建订单会使用当前时间；编辑时不填则保留原时间。
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-bs-dismiss="modal"
+            >
+              取消
+            </button>
+            <button type="button" id="modalSaveBtn" class="btn btn-primary">
+              保存
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const ADMIN_TOKEN_KEY = 'adminToken';
+      let orderModal;
+
+      function getAdminToken() {
+        return sessionStorage.getItem(ADMIN_TOKEN_KEY);
+      }
+      function getAdminHeaders(includeJson) {
+        const h = { 'X-Admin-Token': getAdminToken() || '' };
+        if (includeJson) h['Content-Type'] = 'application/json';
+        return h;
+      }
+
+      function goToLogin() {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        window.location.replace('/login.html');
+      }
+
+      function toLocalInputValue(dateStr) {
+        if (!dateStr) return '';
+        const parsed = new Date(dateStr);
+        if (isNaN(parsed.getTime())) return '';
+        const isoLocal = new Date(
+          parsed.getTime() - parsed.getTimezoneOffset() * 60000
+        )
+          .toISOString()
+          .slice(0, 16);
+        return isoLocal;
+      }
+
+      function buildSearchQueryParams() {
+        const start = document.getElementById('filter_start').value;
+        const end = document.getElementById('filter_end').value;
+        const customer = document.getElementById('filter_customer').value.trim();
+        const phone = document.getElementById('filter_phone').value.trim();
+        const address = document.getElementById('filter_address').value.trim();
+
+        const params = new URLSearchParams();
+        if (start) params.append('startDate', start);
+        if (end) params.append('endDate', end);
+        if (customer) params.append('customer', customer);
+        if (phone) params.append('phone', phone);
+        if (address) params.append('address', address);
+
+        return params.toString();
+      }
+
+      async function fetchOrders(useFilter = false) {
+        try {
+          let url = '/api/admin/orders';
+          if (useFilter) {
+            const qs = buildSearchQueryParams();
+            url = qs ? `/api/admin/orders/search?${qs}` : '/api/admin/orders';
+          }
+          const res = await fetch(url, { headers: getAdminHeaders(false) });
+          if (res.status === 401) { goToLogin(); return; }
+          if (!res.ok) throw new Error('获取失败');
+          const data = await res.json();
+          const tbody = document.getElementById('ordersTableBody');
+          tbody.innerHTML = '';
+          (data.orders || []).forEach((order) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${order.id}</td>
+              <td>${order.customer_name}</td>
+              <td>${order.address}</td>
+              <td>${order.phone}</td>
+              <td>${new Date(order.created_at).toLocaleString()}</td>
+              <td>
+                <button
+                  class="btn btn-sm btn-outline-secondary me-1"
+                  data-action="edit"
+                  data-id="${order.id}"
+                  data-name="${order.customer_name}"
+                  data-address="${order.address}"
+                  data-phone="${order.phone}"
+                  data-created-at="${order.created_at}"
+                >
+                  编辑
+                </button>
+                <button
+                  class="btn btn-sm btn-outline-danger"
+                  data-action="delete"
+                  data-id="${order.id}"
+                >
+                  删除
+                </button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        } catch (e) {
+          console.error(e);
+          alert('获取订单失败');
+        }
+      }
+
+      function openCreateModal() {
+        document.getElementById('orderModalLabel').textContent = '新增订单';
+        document.getElementById('modalOrderId').value = '';
+        document.getElementById('modal_customer_name').value = '';
+        document.getElementById('modal_address').value = '';
+        document.getElementById('modal_phone').value = '';
+        document.getElementById('modal_created_at').value = '';
+        orderModal.show();
+      }
+
+      function openEditModalFromButton(btn) {
+        document.getElementById('orderModalLabel').textContent = '编辑订单';
+        document.getElementById('modalOrderId').value = btn.dataset.id || '';
+        document.getElementById('modal_customer_name').value =
+          btn.dataset.name || '';
+        document.getElementById('modal_address').value =
+          btn.dataset.address || '';
+        document.getElementById('modal_phone').value = btn.dataset.phone || '';
+        document.getElementById('modal_created_at').value = toLocalInputValue(
+          btn.dataset.createdAt
+        );
+        orderModal.show();
+      }
+
+      document
+        .getElementById('refreshBtn')
+        .addEventListener('click', () => fetchOrders(false));
+
+      document
+        .getElementById('searchBtn')
+        .addEventListener('click', () => fetchOrders(true));
+
+      document
+        .getElementById('resetFilterBtn')
+        .addEventListener('click', () => {
+          document.getElementById('filter_start').value = '';
+          document.getElementById('filter_end').value = '';
+          document.getElementById('filter_customer').value = '';
+          document.getElementById('filter_phone').value = '';
+          document.getElementById('filter_address').value = '';
+          fetchOrders(false);
+        });
+
+      document
+        .getElementById('createBtn')
+        .addEventListener('click', openCreateModal);
+
+      document
+        .getElementById('modalSaveBtn')
+        .addEventListener('click', async () => {
+          const id = document.getElementById('modalOrderId').value;
+          const customer_name = document
+            .getElementById('modal_customer_name')
+            .value.trim();
+          const address = document.getElementById('modal_address').value.trim();
+          const phone = document.getElementById('modal_phone').value.trim();
+          const created_at_input =
+            document.getElementById('modal_created_at').value.trim();
+
+          if (!customer_name || !address || !phone) {
+            alert('下单人、地址、手机号码为必填项');
+            return;
+          }
+
+          // 直接使用 datetime-local 的原始值（形如 2026-03-05T13:58）
+          // 与后端 @JsonFormat("yyyy-MM-dd'T'HH:mm") 保持一致
+          let created_at = created_at_input || undefined;
+
+          const payload = { customer_name, address, phone };
+          if (created_at) payload.created_at = created_at;
+
+          try {
+            let res;
+            if (!id) {
+              res = await fetch('/api/admin/orders', {
+                method: 'POST',
+                headers: getAdminHeaders(true),
+                body: JSON.stringify(payload)
+              });
+            } else {
+              if (created_at) payload.created_at = created_at;
+              res = await fetch(`/api/admin/orders/${id}`, {
+                method: 'PUT',
+                headers: getAdminHeaders(true),
+                body: JSON.stringify(payload)
+              });
+            }
+            if (res.status === 401) { goToLogin(); return; }
+
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || '保存失败');
+            }
+
+            alert('保存成功');
+            orderModal.hide();
+            fetchOrders();
+          } catch (e) {
+            console.error(e);
+            alert(e.message || '保存失败');
+          }
+        });
+
+      document
+        .getElementById('ordersTableBody')
+        .addEventListener('click', async (e) => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          const id = btn.getAttribute('data-id');
+          if (!id) return;
+
+          if (action === 'delete') {
+            if (!confirm('确认要删除该订单吗？')) return;
+            try {
+              const res = await fetch(`/api/admin/orders/${id}`, {
+                method: 'DELETE',
+                headers: getAdminHeaders(false)
+              });
+              if (res.status === 401) { goToLogin(); return; }
+              if (!res.ok) throw new Error('删除失败');
+              alert('删除成功');
+              fetchOrders();
+            } catch (e) {
+              console.error(e);
+              alert(e.message || '删除失败');
+            }
+          } else if (action === 'edit') {
+            openEditModalFromButton(btn);
+          }
+        });
+
+      // 退出登录：清除 token 并跳转到登录页
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        window.location.replace('/login.html');
+      });
+
+      // 初始化：未登录跳转登录页，已登录加载数据
+      document.addEventListener('DOMContentLoaded', function () {
+        if (!getAdminToken()) {
+          window.location.replace('/login.html');
+          return;
+        }
+        var modalEl = document.getElementById('orderModal');
+        orderModal = new bootstrap.Modal(modalEl);
+        fetchOrders(false);
+      });
+    </script>
+  </body>
+  </html>
+

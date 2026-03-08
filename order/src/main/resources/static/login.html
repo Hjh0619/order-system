@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>管理员登录 - 博耐高不锈钢厨柜订单查询系统</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css"
+    />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at top left, #eef2ff, #f9fafb);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      .login-card {
+        width: 100%;
+        max-width: 380px;
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
+        overflow: hidden;
+      }
+      .login-header {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        padding: 2rem 1.5rem 1.5rem;
+        text-align: center;
+        color: #fff;
+      }
+      .login-header .brand-logo {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        margin-bottom: 0.75rem;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.15);
+        padding: 6px;
+      }
+      .login-header h4 {
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        font-size: 1.15rem;
+      }
+      .login-header p {
+        font-size: 0.85rem;
+        opacity: 0.85;
+        margin: 0;
+      }
+      .login-body {
+        padding: 1.75rem 1.5rem 2rem;
+      }
+      .form-control:focus {
+        box-shadow: 0 0 0 0.15rem rgba(37, 99, 235, 0.25);
+        border-color: #2563eb;
+      }
+      .btn-login {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        border: none;
+        font-weight: 600;
+        padding: 0.6rem;
+        font-size: 0.95rem;
+        transition: opacity 0.2s;
+      }
+      .btn-login:hover {
+        background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      }
+      .btn-login:disabled {
+        opacity: 0.6;
+      }
+      .back-link {
+        display: block;
+        text-align: center;
+        margin-top: 1.25rem;
+        color: #6b7280;
+        font-size: 0.85rem;
+        text-decoration: none;
+      }
+      .back-link:hover { color: #2563eb; }
+      .shake {
+        animation: shake 0.4s ease-in-out;
+      }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-6px); }
+        40%, 80% { transform: translateX(6px); }
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="card login-card">
+        <div class="login-header">
+          <img src="/logo.png" alt="Logo" class="brand-logo" />
+          <h4>博耐高不锈钢厨柜</h4>
+          <p>订单管理系统 · 管理员登录</p>
+        </div>
+        <div class="login-body">
+          <div class="mb-3">
+            <label class="form-label" for="password">管理密码</label>
+            <input
+              type="password"
+              id="password"
+              class="form-control"
+              placeholder="请输入管理密码"
+              autocomplete="off"
+            />
+          </div>
+          <div id="errorMsg" class="text-danger small mb-3" style="display: none;"></div>
+          <button type="button" id="loginBtn" class="btn btn-primary btn-login w-100">
+            登 录
+          </button>
+        </div>
+      </div>
+      <a href="/" class="back-link">返回用户查询页</a>
+    </div>
+
+    <script>
+      const ADMIN_TOKEN_KEY = 'adminToken';
+
+      // 如果已有 token，直接跳转管理页
+      if (sessionStorage.getItem(ADMIN_TOKEN_KEY)) {
+        window.location.replace('/admin.html');
+      }
+
+      const passwordInput = document.getElementById('password');
+      const loginBtn = document.getElementById('loginBtn');
+      const errorMsg = document.getElementById('errorMsg');
+
+      async function doLogin() {
+        const password = passwordInput.value.trim();
+        errorMsg.style.display = 'none';
+
+        if (!password) {
+          showError('请输入密码');
+          return;
+        }
+
+        loginBtn.disabled = true;
+        loginBtn.textContent = '登录中...';
+
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password })
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok || !data.token) {
+            showError(data.error || '密码错误，请重试');
+            return;
+          }
+
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+          window.location.replace('/admin.html');
+        } catch (e) {
+          showError('网络错误，请稍后重试');
+        } finally {
+          loginBtn.disabled = false;
+          loginBtn.textContent = '登 录';
+        }
+      }
+
+      function showError(msg) {
+        errorMsg.textContent = msg;
+        errorMsg.style.display = 'block';
+        // 抖动效果
+        const card = document.querySelector('.login-card');
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+      }
+
+      loginBtn.addEventListener('click', doLogin);
+      passwordInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') doLogin();
+      });
+    </script>
+  </body>
+</html>

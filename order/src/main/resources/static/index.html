@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>博耐高不锈钢厨柜订单查询系统</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css"
+    />
+    <style>
+      body {
+        min-height: 100vh;
+        background: radial-gradient(circle at top left, #e0f0ff, #f8f9fb);
+      }
+      .navbar-brand {
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .brand-logo {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+      }
+      .search-card {
+        border: none;
+        border-radius: 18px;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+      }
+      .search-card .card-title {
+        font-weight: 600;
+      }
+      .form-control:focus {
+        box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25);
+        border-color: #2563eb;
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        border: none;
+        transition: opacity 0.2s;
+      }
+      .btn-primary:hover {
+        background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      }
+      .btn-primary:disabled {
+        opacity: 0.6;
+      }
+      .text-muted-small {
+        font-size: 0.85rem;
+        color: #6b7280;
+      }
+
+      /* 订单卡片 */
+      .order-item {
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        padding: 1rem 1.25rem;
+        transition: box-shadow 0.2s, transform 0.2s;
+      }
+      .order-item:hover {
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.1);
+        transform: translateY(-1px);
+      }
+      .order-item + .order-item {
+        margin-top: 0.75rem;
+      }
+      .order-item .order-label {
+        font-size: 0.78rem;
+        color: #9ca3af;
+        margin-bottom: 2px;
+      }
+      .order-item .order-value {
+        font-size: 0.95rem;
+        color: #1f2937;
+        word-break: break-all;
+      }
+      .order-index {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        color: #fff;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      /* 结果统计 */
+      .result-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+      }
+      .result-count {
+        font-size: 0.82rem;
+        color: #6b7280;
+      }
+
+      /* 空状态 / 错误提示 */
+      .empty-state {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: #9ca3af;
+      }
+      .empty-state svg {
+        margin-bottom: 0.75rem;
+      }
+
+      /* 淡入动画 */
+      .fade-in {
+        animation: fadeIn 0.35s ease;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+      <div class="container">
+        <a class="navbar-brand" href="/">
+          <img src="/logo.png" alt="博耐高不锈钢厨柜" class="brand-logo" />
+          <span>博耐高不锈钢厨柜订单查询系统</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-5 col-md-7">
+          <div class="card search-card">
+            <div class="card-body p-4 p-md-5">
+              <h3 class="card-title mb-3 text-center">
+                博耐高不锈钢厨柜订单查询
+              </h3>
+              <p class="text-center text-muted-small mb-4">
+                输入下单时预留的手机号码，即可快速查询属于您的订单。
+              </p>
+              <div class="mb-3">
+                <label for="phone" class="form-label">手机号码</label>
+                <input
+                  type="tel"
+                  class="form-control"
+                  id="phone"
+                  placeholder="请输入手机号码"
+                  maxlength="11"
+                  autocomplete="tel"
+                />
+              </div>
+              <div class="d-grid gap-2 mt-3">
+                <button id="searchBtn" class="btn btn-primary btn-lg">
+                  查询订单
+                </button>
+              </div>
+              <hr class="my-4" />
+              <div id="resultSection">
+                <div class="empty-state" id="emptyState">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                  </svg>
+                  <p class="mb-0">输入手机号码后点击查询</p>
+                </div>
+                <div id="result"></div>
+              </div>
+            </div>
+          </div>
+          <p class="text-center text-muted-small mt-3">
+            如有疑问，请联系管理员协助核实订单信息。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const phoneInput = document.getElementById('phone');
+      const searchBtn = document.getElementById('searchBtn');
+      const resultDiv = document.getElementById('result');
+      const emptyState = document.getElementById('emptyState');
+
+      async function doSearch() {
+        const phone = phoneInput.value.trim();
+        resultDiv.innerHTML = '';
+
+        if (!phone) {
+          emptyState.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" stroke-width="1.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+            </svg>
+            <p class="mb-0" style="color:#92400e;">请先输入手机号码</p>`;
+          emptyState.style.display = '';
+          phoneInput.focus();
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        searchBtn.disabled = true;
+        searchBtn.textContent = '查询中...';
+
+        try {
+          const res = await fetch(`/api/orders?phone=${encodeURIComponent(phone)}`);
+          if (!res.ok) throw new Error('查询失败');
+
+          const data = await res.json();
+          if (!data.orders || data.orders.length === 0) {
+            emptyState.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m6 4.125l2.25 2.25m0 0l2.25 2.25M12 11.625l2.25-2.25M12 11.625l-2.25 2.25"/>
+              </svg>
+              <p class="mb-0">未找到与该手机号关联的订单</p>`;
+            emptyState.style.display = '';
+            return;
+          }
+
+          const header = document.createElement('div');
+          header.className = 'result-header';
+          header.innerHTML = `
+            <h6 class="mb-0" style="font-weight:600;color:#1f2937;">查询结果</h6>
+            <span class="result-count">共 ${data.orders.length} 条订单</span>`;
+          resultDiv.appendChild(header);
+
+          data.orders.forEach((order, i) => {
+            const item = document.createElement('div');
+            item.className = 'order-item fade-in';
+            item.style.animationDelay = `${i * 0.06}s`;
+            item.style.animationFillMode = 'both';
+            item.innerHTML = `
+              <div class="d-flex align-items-start gap-3">
+                <div class="order-index">${i + 1}</div>
+                <div class="flex-grow-1">
+                  <div class="row g-2">
+                    <div class="col-sm-6">
+                      <div class="order-label">下单人</div>
+                      <div class="order-value">${escapeHtml(order.customer_name)}</div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="order-label">手机号</div>
+                      <div class="order-value">${escapeHtml(order.phone)}</div>
+                    </div>
+                    <div class="col-12">
+                      <div class="order-label">地址</div>
+                      <div class="order-value">${escapeHtml(order.address)}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>`;
+            resultDiv.appendChild(item);
+          });
+        } catch (e) {
+          console.error(e);
+          emptyState.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="#ef4444" stroke-width="1.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+            </svg>
+            <p class="mb-0" style="color:#991b1b;">服务器错误，请稍后再试</p>`;
+          emptyState.style.display = '';
+        } finally {
+          searchBtn.disabled = false;
+          searchBtn.textContent = '查询订单';
+        }
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      searchBtn.addEventListener('click', doSearch);
+      phoneInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') doSearch();
+      });
+    </script>
+  </body>
+</html>
